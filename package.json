@@ -25,7 +25,7 @@
     "date-fns": "^4.4.0",
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
-    "isbot": "^5.2.3",
+    "isbot": "^5.2.4",
     "react": "^19.3.1",
     "react-confetti": "^6.4.0",
     "react-dom": "^19.3.1",
@@ -38,17 +38,17 @@
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
     "@react-router/dev": "^8.5.2",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "firebase-tools": "^15.37.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
+    "lint-staged": "^17.6.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,json,jsonc,css,md}": [
