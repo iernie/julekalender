@@ -1,10 +1,11 @@
-import React from "react";
-import { useParams, useNavigate } from "react-router";
-import { SET_NOTIFICATION, useAppState, useCalendar } from "../../StateProvider";
-import { FiHome, FiLock, FiX, FiLogIn, FiUnlock, FiLogOut, FiTrash } from "react-icons/fi";
-import styles from "./Admin.module.css";
 import { compareAsc } from "date-fns";
-import { Tooltip as ReactTooltip } from "react-tooltip";
+import {
+  GoogleAuthProvider,
+  getAuth,
+  linkWithPopup,
+  signInAnonymously,
+  signInWithPopup,
+} from "firebase/auth";
 import {
   Timestamp,
   deleteDoc,
@@ -15,19 +16,18 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from "firebase/storage";
-import {
-  GoogleAuthProvider,
-  getAuth,
-  linkWithPopup,
-  signInAnonymously,
-  signInWithPopup,
-} from "firebase/auth";
 import { getFunctions, httpsCallable } from "firebase/functions";
-import PageTitle from "../../components/PageTitle";
+import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from "firebase/storage";
+import React from "react";
+import { FiHome, FiLock, FiLogIn, FiLogOut, FiTrash, FiUnlock, FiX } from "react-icons/fi";
+import { useNavigate, useParams } from "react-router";
+import { Tooltip as ReactTooltip } from "react-tooltip";
 import IconButton from "../../components/IconButton";
 import NavBar from "../../components/NavBar";
-import { expiresAt, FUNCTIONS_REGION, toCalendarId } from "../../helpers";
+import PageTitle from "../../components/PageTitle";
+import { FUNCTIONS_REGION, expiresAt, toCalendarId } from "../../helpers";
+import { SET_NOTIFICATION, useAppState, useCalendar } from "../../StateProvider";
+import styles from "./Admin.module.css";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -214,7 +214,7 @@ export default function Admin() {
             rel="noopener noreferrer"
             className={styles.url}
             href={`https://api.kalender.christmas/api/${calendarId}${
-              calendar.public === false && user ? `?apiKey=${user.uid}` : ""
+              user ? `?apiKey=${user.uid}` : ""
             }`}
           >
             API
