@@ -129,17 +129,27 @@ describe("calendars", () => {
     );
   });
 
-  it("stops a stranger updating a public calendar", async () => {
+  it("lets visitors update and lock a public calendar, then restricts it to the owner", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
-    await assertFails(
-      updateDoc(doc(asBob(), "calendars", "kontoret"), {
-        "settings.fair": false,
-      }),
+    await assertSucceeds(
+      updateDoc(doc(asBob(), "calendars", "kontoret"), { "settings.fair": false }),
     );
+    await assertSucceeds(updateDoc(doc(asGuest(), "calendars", "kontoret"), { public: false }));
+    await assertFails(updateDoc(doc(asBob(), "calendars", "kontoret"), { public: true }));
+    await assertFails(
+      updateDoc(doc(asGuest(), "calendars", "kontoret"), { "settings.fair": true }),
+    );
+    await assertSucceeds(updateDoc(doc(asAlice(), "calendars", "kontoret"), { public: true }));
   });
 
-  it("stops a stranger deleting a public calendar", async () => {
+  it("lets a visitor delete a public calendar", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
+    await assertSucceeds(deleteDoc(doc(asGuest(), "calendars", "kontoret")));
+  });
+
+  it("stops visitors deleting a private calendar", async () => {
+    await seed(env, { calendarId: "kontoret", owner: ALICE, isPublic: false });
+    await assertFails(deleteDoc(doc(asGuest(), "calendars", "kontoret")));
     await assertFails(deleteDoc(doc(asBob(), "calendars", "kontoret")));
     await assertSucceeds(deleteDoc(doc(asAlice(), "calendars", "kontoret")));
   });
@@ -185,6 +195,15 @@ describe("calendars", () => {
       );
     });
 
+    it("are readable and editable by visitors when public is missing", async () => {
+      await seedLegacyCalendar(env, "kontoret", ALICE);
+      await assertSucceeds(getDoc(doc(asGuest(), "calendars", "kontoret")));
+      await assertSucceeds(
+        updateDoc(doc(asGuest(), "calendars", "kontoret"), { "settings.fair": false }),
+      );
+      await assertSucceeds(setDoc(userDoc(asGuest(), "kontoret", "user-2"), user("user-2")));
+    });
+
     it("may have a missing deleteBy filled in", async () => {
       await seedLegacyCalendar(env, "kontoret", ALICE);
       await assertSucceeds(
@@ -207,9 +226,20 @@ describe("users", () => {
     await assertSucceeds(setDoc(userDoc(asAlice(), "kontoret", "user-2"), user("user-2")));
   });
 
-  it("stops a stranger adding a user to someone else's calendar", async () => {
+  it("lets a visitor add a user to a public calendar", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
-    await assertFails(setDoc(userDoc(asBob(), "kontoret", "user-2"), user("user-2")));
+    await assertSucceeds(setDoc(userDoc(asGuest(), "kontoret", "user-2"), user("user-2")));
+  });
+
+  it("stops visitors adding, editing or deleting users in a private calendar", async () => {
+    await seed(env, { calendarId: "kontoret", owner: ALICE, isPublic: false });
+    await Promise.all(
+      [asGuest(), asBob()].flatMap((db) => [
+        assertFails(setDoc(userDoc(db, "kontoret", "user-2"), user("user-2"))),
+        assertFails(updateDoc(userDoc(db, "kontoret", "user-1"), { name: "Rudolf" })),
+        assertFails(deleteDoc(userDoc(db, "kontoret", "user-1"))),
+      ]),
+    );
   });
 
   it("rejects adding a user to a calendar that does not exist", async () => {
@@ -285,12 +315,12 @@ describe("users", () => {
     await assertSucceeds(updateDoc(userDoc(asAlice(), "kontoret", "user-1"), { name: "Rudolf" }));
   });
 
-  it("stops a stranger renaming a user", async () => {
+  it("lets a visitor rename a user in a public calendar", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
-    await assertFails(updateDoc(userDoc(asBob(), "kontoret", "user-1"), { name: "Rudolf" }));
+    await assertSucceeds(updateDoc(userDoc(asGuest(), "kontoret", "user-1"), { name: "Rudolf" }));
   });
 
-  // The anti-cheat guarantee: only the drawWinner callable may write `won`.
+  // Only the draw and reset callables may write `won` directly.
   it("stops even the owner writing won", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
     await assertFails(updateDoc(userDoc(asAlice(), "kontoret", "user-1"), { won: ["1"] }));
@@ -320,9 +350,8 @@ describe("users", () => {
     await assertFails(updateDoc(userDoc(db, "kontoret", "user-1"), { isAdmin: true }));
   });
 
-  it("lets only the owner delete a user", async () => {
+  it("lets a visitor delete a user in a public calendar", async () => {
     await seed(env, { calendarId: "kontoret", owner: ALICE });
-    await assertFails(deleteDoc(userDoc(asBob(), "kontoret", "user-1")));
-    await assertSucceeds(deleteDoc(userDoc(asAlice(), "kontoret", "user-1")));
+    await assertSucceeds(deleteDoc(userDoc(asBob(), "kontoret", "user-1")));
   });
 });

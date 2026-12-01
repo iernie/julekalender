@@ -10,6 +10,10 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == data.owner;
     }
 
+    function canManage(data) {
+      return data.get('public', true) == true || isOwner(data);
+    }
+
     function calendarExists(id) {
       return exists(/databases/$(database)/documents/calendars/$(id));
     }
@@ -21,8 +25,7 @@ service cloud.firestore {
     // Readable if the calendar is public, or the caller owns it.
     function canReadCalendar(id) {
       return calendarExists(id)
-        && (calendarData(id).public == true
-            || request.auth.uid == calendarData(id).owner);
+        && canManage(calendarData(id));
     }
 
     function validCalendarId(id) {
@@ -59,7 +62,7 @@ service cloud.firestore {
       // `resource` is null for a document that does not exist. Reading a
       // missing calendar must succeed so the app can check name availability.
       allow get: if resource == null
-        || resource.data.public == true
+        || resource.data.get('public', true) == true
         || isOwner(resource.data);
 
       // Rules are not filters: for a query, every field the rule reads must be
@@ -75,12 +78,12 @@ service cloud.firestore {
         && expires(request.resource.data)
         && request.resource.data.keys().hasOnly(calendarKeys());
 
-      // Only `public` and `settings` are the owner's to change. Pinning the
+      // Only `public` and `settings` may change. Pinning the
       // rest keeps `deleteBy` out of reach, so expiry cannot be pushed back.
       // `get(key, null)` rather than a direct read: a field missing from a
       // document predating these rules would otherwise fail evaluation and
       // lock the owner out of their own calendar.
-      allow update: if isOwner(resource.data)
+      allow update: if canManage(resource.data)
         && request.resource.data.owner == resource.data.owner
         && request.resource.data.name == resource.data.name
         && unchanged('id')
@@ -89,7 +92,7 @@ service cloud.firestore {
         && request.resource.data.get('public', true) is bool
         && request.resource.data.keys().hasOnly(calendarKeys());
 
-      allow delete: if isOwner(resource.data);
+      allow delete: if canManage(resource.data);
 
       // Users live under their calendar, so the calendar is part of the path
       // rather than a field that could disagree with it. Every rule here reads
@@ -101,13 +104,13 @@ service cloud.firestore {
           return ['id', 'name', 'image', 'createdAt', 'deleteBy', 'won'];
         }
 
-        function ownsParent() {
-          return calendarExists(calendarId) && isOwner(calendarData(calendarId));
+        function canManageParent() {
+          return calendarExists(calendarId) && canManage(calendarData(calendarId));
         }
 
         allow read: if canReadCalendar(calendarId);
 
-        allow create: if ownsParent()
+        allow create: if canManageParent()
           && request.resource.data.id == userId
           && request.resource.data.won.size() == 0
           && expires(request.resource.data)
@@ -115,14 +118,14 @@ service cloud.firestore {
 
         // Clients may rename and re-avatar, but never touch `won`.
         // Winners are written exclusively by the drawWinner callable.
-        allow update: if ownsParent()
+        allow update: if canManageParent()
           && unchanged('won')
           && unchanged('id')
           && unchanged('createdAt')
           && unchanged('deleteBy')
           && request.resource.data.keys().hasOnly(userKeys());
 
-        allow delete: if ownsParent();
+        allow delete: if canManageParent();
       }
     }
   }

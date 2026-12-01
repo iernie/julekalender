@@ -3,20 +3,21 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    function ownsCalendar(calendarId) {
-      return request.auth != null
-        && firestore.exists(/databases/(default)/documents/calendars/$(calendarId))
-        && firestore.get(/databases/(default)/documents/calendars/$(calendarId)).data.owner == request.auth.uid;
+    function canManageCalendar(calendarId) {
+      let calendar = firestore.get(/databases/(default)/documents/calendars/$(calendarId));
+      return firestore.exists(/databases/(default)/documents/calendars/$(calendarId))
+        && (calendar.data.get('public', true) == true
+            || (request.auth != null && calendar.data.owner == request.auth.uid));
     }
 
-    // Per-calendar user avatars, uploaded by the calendar owner. The default
+    // Per-calendar user avatars. The default
     // avatars are served by the app from public/avatars/, not from here.
     match /{calendarId}/{userId} {
       allow read: if true;
-      allow write: if ownsCalendar(calendarId)
+      allow write: if canManageCalendar(calendarId)
         && request.resource.size < 2 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|webp|gif)');
-      allow delete: if ownsCalendar(calendarId);
+      allow delete: if canManageCalendar(calendarId);
     }
 
     match /{allPaths=**} {

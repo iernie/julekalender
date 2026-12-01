@@ -25,21 +25,20 @@ const DAYS = 24;
 /** Must match `validCalendarId` in firestore.rules. */
 const CALENDAR_ID = /^[a-z0-9æøå_-]{2,40}$/;
 
-/** Throws unless the caller owns the calendar. Returns the calendar data. */
-const assertOwner = async (
+/** Public calendars are manageable by anyone; private ones only by their owner. */
+const assertCanManage = async (
   uid: string | undefined,
   calendarId: string,
   tx?: FirebaseFirestore.Transaction,
 ) => {
-  if (!uid) throw new HttpsError("unauthenticated", "Ikke innlogget");
-
   const reference = getFirestore().collection("calendars").doc(calendarId);
   const snapshot = tx ? await tx.get(reference) : await reference.get();
   const calendar = snapshot.data();
 
   if (!calendar) throw new HttpsError("not-found", "Kalender ikke funnet");
-  if (calendar.owner !== uid) {
-    throw new HttpsError("permission-denied", "Ikke din kalender");
+  if (calendar.public !== true && calendar.public !== undefined) {
+    if (!uid) throw new HttpsError("unauthenticated", "Ikke innlogget");
+    if (calendar.owner !== uid) throw new HttpsError("permission-denied", "Ikke din kalender");
   }
   return { reference, calendar };
 };
@@ -73,7 +72,7 @@ export const drawWinner = onCall<DrawRequest>(async (request) => {
   const db = getFirestore();
 
   return db.runTransaction(async (tx) => {
-    const { reference, calendar } = await assertOwner(request.auth?.uid, calendarId, tx);
+    const { reference, calendar } = await assertCanManage(request.auth?.uid, calendarId, tx);
 
     const snapshot = await tx.get(reference.collection("users"));
     const users = snapshot.docs.map((doc) => {
@@ -131,7 +130,7 @@ export const resetWinner = onCall<{ calendarId: string; day: string }>(async (re
   const db = getFirestore();
 
   return db.runTransaction(async (tx) => {
-    const { reference } = await assertOwner(request.auth?.uid, calendarId, tx);
+    const { reference } = await assertCanManage(request.auth?.uid, calendarId, tx);
 
     const snapshot = await tx.get(reference.collection("users"));
 
@@ -156,19 +155,18 @@ export const resetWinner = onCall<{ calendarId: string; day: string }>(async (re
  */
 export const deleteCalendar = onCall<{ calendarId: string }>(async (request) => {
   const calendarId = assertCalendarId(request.data?.calendarId);
-  const { reference } = await assertOwner(request.auth?.uid, calendarId);
-
   const db = getFirestore();
-  const users = await reference.collection("users").get();
-
-  const batch = db.batch();
-  users.docs.forEach((doc) => batch.delete(doc.ref));
-  batch.delete(reference);
-  await batch.commit();
+  const deleted = await db.runTransaction(async (tx) => {
+    const { reference } = await assertCanManage(request.auth?.uid, calendarId, tx);
+    const users = await tx.get(reference.collection("users"));
+    users.docs.forEach((doc) => tx.delete(doc.ref));
+    tx.delete(reference);
+    return users.size;
+  });
 
   // Avatars are removed by `cleanUpCalendarAvatars`, which fires on the delete.
 
-  return { deleted: users.size };
+  return { deleted };
 });
 
 /**

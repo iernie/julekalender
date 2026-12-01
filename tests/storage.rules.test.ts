@@ -4,7 +4,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 import { ALICE, BOB, newTestEnvironment, seed } from "./helpers";
 
 let env: RulesTestEnvironment;
@@ -40,16 +40,32 @@ describe("calendar uploads", () => {
     );
   });
 
-  it("stops a stranger uploading to someone else's calendar", async () => {
-    await assertFails(
+  it("lets visitors upload and delete public calendar avatars", async () => {
+    await assertSucceeds(
       uploadBytes(ref(env.authenticatedContext(BOB).storage(), "kontoret/user-1"), png(), PNG),
+    );
+    await assertSucceeds(
+      deleteObject(ref(env.unauthenticatedContext().storage(), "kontoret/user-1")),
     );
   });
 
-  it("stops an unauthenticated upload", async () => {
-    await assertFails(
+  it("lets an unauthenticated visitor upload to a public calendar", async () => {
+    await assertSucceeds(
       uploadBytes(ref(env.unauthenticatedContext().storage(), "kontoret/user-1"), png(), PNG),
     );
+  });
+
+  it("only lets the owner upload and delete private calendar avatars", async () => {
+    await seed(env, { calendarId: "kontoret", owner: ALICE, isPublic: false });
+    const owner = ref(env.authenticatedContext(ALICE).storage(), "kontoret/user-1");
+    const stranger = ref(env.authenticatedContext(BOB).storage(), "kontoret/user-1");
+    const guest = ref(env.unauthenticatedContext().storage(), "kontoret/user-1");
+    await assertFails(uploadBytes(stranger, png(), PNG));
+    await assertFails(uploadBytes(guest, png(), PNG));
+    await assertSucceeds(uploadBytes(owner, png(), PNG));
+    await assertFails(deleteObject(stranger));
+    await assertFails(deleteObject(guest));
+    await assertSucceeds(deleteObject(owner));
   });
 
   it("rejects non-image content types", async () => {

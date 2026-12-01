@@ -76,6 +76,7 @@ export default function Admin() {
   const calendarId = toCalendarId(name);
   const isAnonymous = user?.isAnonymous ?? true;
   const isOwner = Boolean(user && calendar.owner === user.uid);
+  const canManage = calendar.public || isOwner;
 
   const notify = (payload: string) => dispatch({ type: SET_NOTIFICATION, payload });
 
@@ -123,7 +124,7 @@ export default function Admin() {
   };
 
   const setPublic = async (isPublic: boolean) => {
-    if (!isOwner) return;
+    if (!canManage) return;
     await updateDoc(doc(db, "calendars", calendarId), { public: isPublic });
   };
 
@@ -151,7 +152,7 @@ export default function Admin() {
     <div>
       <NavBar
         left={
-          isOwner ? (
+          canManage ? (
             <>
               <IconButton data-tooltip-id="delete" label="Slett kalender" onClick={deleteCalendar}>
                 <FiTrash size="1.5rem" />
@@ -164,7 +165,7 @@ export default function Admin() {
         }
         right={
           <>
-            {isOwner && (
+            {canManage && (
               <>
                 <IconButton
                   data-tooltip-id="lock"
@@ -228,7 +229,7 @@ export default function Admin() {
             className={styles.input}
             type="number"
             min={1}
-            disabled={!isOwner}
+            disabled={!canManage}
             value={calendar.settings.giftsPerUser ?? ""}
             placeholder="∞"
             onChange={(e) =>
@@ -246,7 +247,7 @@ export default function Admin() {
             id="fair"
             type="checkbox"
             className={styles.checkbox}
-            disabled={!isOwner}
+            disabled={!canManage}
             checked={calendar.settings.fair ?? false}
             onChange={(e) => updateSettings({ "settings.fair": e.target.checked })}
           />
@@ -260,7 +261,7 @@ export default function Admin() {
             id="weekends"
             type="checkbox"
             className={styles.checkbox}
-            disabled={!isOwner}
+            disabled={!canManage}
             checked={calendar.settings.ignoreWeekends ?? false}
             onChange={(e) => updateSettings({ "settings.ignoreWeekends": e.target.checked })}
           />
@@ -276,7 +277,7 @@ export default function Admin() {
 
         {isAnonymous && (
           <p className={styles.hint}>
-            Du er ikke innlogget. Logg inn med Google for å eie denne kalenderen.
+            Du er ikke innlogget. Logg inn med Google for å beholde tilgang til dine egne kalendere.
           </p>
         )}
 
@@ -296,7 +297,7 @@ export default function Admin() {
                         className={styles.upload}
                         type="file"
                         accept={ALLOWED_AVATAR_TYPES.join(",")}
-                        disabled={!isOwner}
+                        disabled={!canManage}
                         aria-label={`Last opp bilde for ${listed.name || "bruker"}`}
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
@@ -325,14 +326,14 @@ export default function Admin() {
                       className={styles.username}
                       value={draftNames[listed.id] ?? listed.name}
                       placeholder="Navn..."
-                      disabled={!isOwner}
+                      disabled={!canManage}
                       aria-label="Navn"
                       onChange={(e) => renameUser(listed.id, e.target.value)}
                     />
                     <IconButton
                       className={styles.deleteuser}
                       label={`Slett ${listed.name || "bruker"}`}
-                      disabled={!isOwner}
+                      disabled={!canManage}
                       onClick={async () => {
                         const userReference = doc(db, "calendars", calendarId, "users", listed.id);
                         const userSnap = await getDoc(userReference);
@@ -352,7 +353,7 @@ export default function Admin() {
         <button
           className={styles.button}
           type="button"
-          disabled={!isOwner}
+          disabled={!canManage}
           onClick={async () => {
             const id = crypto.randomUUID();
             // Absolute, because the public API and the OG renderer read it
