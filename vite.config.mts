@@ -1,3 +1,4 @@
+import cascadeLayers from "@csstools/postcss-cascade-layers";
 import { defineConfig } from "vite";
 import { reactRouter } from "@react-router/dev/vite";
 
@@ -9,6 +10,14 @@ export default defineConfig({
           input: ["virtual:react-router/server-build"],
         },
       },
+    },
+  },
+  build: {
+    target: "chrome86",
+  },
+  css: {
+    postcss: {
+      plugins: [cascadeLayers()],
     },
   },
   ssr: {
