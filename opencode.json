@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "firebase": {
+        "type": "local",
+        "command": ["-y", "firebase-tools@latest", "mcp"]
+      }
+    }
+  }
+}

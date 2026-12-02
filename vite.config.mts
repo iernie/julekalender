@@ -48,8 +48,9 @@ export default defineConfig({
       "long",
       "retry-request",
       "teeny-request",
-      // Pulled in by react-tooltip and react-confetti; CommonJS, so they
-      // break the dev SSR runtime when inlined.
+      // CommonJS packages; inlining them breaks the dev SSR runtime.
+      "core-js",
+      // Pulled in by react-tooltip and react-confetti.
       "react-fast-compare",
       "fast-deep-equal",
       "tween-functions",
