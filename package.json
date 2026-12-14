@@ -18,8 +18,8 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
-    "@react-router/node": "^8.5.3",
-    "@react-router/serve": "^8.5.3",
+    "@react-router/node": "^8.5.4",
+    "@react-router/serve": "^8.5.4",
     "@resvg/resvg-js": "^2.6.2",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
@@ -30,7 +30,7 @@
     "react-confetti": "^6.4.0",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "react-router": "^8.5.3",
+    "react-router": "^8.5.4",
     "react-snowfall": "^2.4.0",
     "react-tooltip": "^6.0.13",
     "satori": "^0.63.2"
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@csstools/postcss-cascade-layers": "^6.0.2",
     "@firebase/rules-unit-testing": "^6.0.0",
-    "@react-router/dev": "^8.5.3",
+    "@react-router/dev": "^8.5.4",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
