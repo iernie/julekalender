@@ -1,7 +1,7 @@
 import React from "react";
 import classnames from "clsx";
 import { useAppState, useCalendar, SET_NOTIFICATION } from "../../StateProvider";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import Confetti from "react-confetti";
 import { FiHome, FiRotateCcw, FiUserMinus } from "react-icons/fi";
 import PageTitle from "../../components/PageTitle";
@@ -222,11 +222,6 @@ export default function Open() {
           </div>
           <p className={styles.winnerLabel}>Vinneren er</p>
           <h1 className={styles.winnerName}>{winner?.name}</h1>
-          {current === 3 && (
-            <Link to={`/${toCalendarId(name)}`} className={styles.home}>
-              Tilbake til kalenderen
-            </Link>
-          )}
         </div>
         {(current === null || current < 3) && (
           <button
@@ -243,14 +238,18 @@ export default function Open() {
           </button>
         )}
         {current === 3 && (
-          <IconButton
-            data-tooltip-id="refresh"
-            className={styles.refresh}
-            label="Nullstill vinner"
-            onClick={resetWinner}
-          >
-            <FiRotateCcw size="1.5rem" />
-          </IconButton>
+          <div className={styles.actions}>
+            <IconButton
+              data-tooltip-id="return-calendar"
+              label="Tilbake til kalenderen"
+              onClick={() => navigate(`/${toCalendarId(name)}`)}
+            >
+              <FiHome size="1.5rem" />
+            </IconButton>
+            <IconButton data-tooltip-id="refresh" label="Nullstill vinner" onClick={resetWinner}>
+              <FiRotateCcw size="1.5rem" />
+            </IconButton>
+          </div>
         )}
       </div>
       {mounted && !reducedMotion && current !== 0 && (
@@ -261,6 +260,9 @@ export default function Open() {
           height={height}
         />
       )}
+      <ReactTooltip id="return-calendar" place="bottom">
+        Tilbake til kalenderen
+      </ReactTooltip>
       <ReactTooltip id="refresh" place="bottom">
         Nullstill vinner
       </ReactTooltip>
