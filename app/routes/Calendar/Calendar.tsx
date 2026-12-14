@@ -12,6 +12,7 @@ import { genericMeta, metaCalendarData, metaOrigin, socialMeta } from "../../met
 import { useAppState, useCalendar } from "../../StateProvider";
 import type { Route } from "./+types/Calendar";
 import styles from "./Calendar.module.css";
+import { unavailableDays } from "./unavailableDays";
 
 export const meta: Route.MetaFunction = ({ matches }) => {
   const data = metaCalendarData(matches);
@@ -73,6 +74,7 @@ export default function Calendar() {
 
   const today = getDate(now);
   const calendarYear = getYear(new Date(calendar.createdAt));
+  const daysWithoutGifts = unavailableDays(calendarYear, calendar.settings, users);
 
   const firstDayOfTheMonth =
     getDay(new Date(calendarYear, 11, 1)) === 0 ? 7 : getDay(new Date(calendarYear, 11, 1));
@@ -104,11 +106,12 @@ export default function Calendar() {
             calendar.settings.ignoreWeekends &&
             (getDay(new Date(calendarYear, 11, day + 1)) === 0 ||
               getDay(new Date(calendarYear, 11, day + 1)) === 6);
+          const ignored = ignoreWeekend || daysWithoutGifts.has(day + 1);
           const dayClass = classnames({
             [styles.day]: true,
             [styles.winner]: winner !== undefined,
             [styles.open]: open && !winner,
-            [styles.ignore]: ignoreWeekend,
+            [styles.ignore]: ignored,
             [styles.firstday]: day === 0,
           });
 
@@ -118,7 +121,7 @@ export default function Calendar() {
           } as React.CSSProperties;
           const tileCss = { "--tile-index": day } as React.CSSProperties;
 
-          if (open && !winner && !ignoreWeekend) {
+          if (open && !winner && !ignored) {
             return (
               <Link
                 to={`/${toCalendarId(calendar.name)}/open/${day + 1}`}

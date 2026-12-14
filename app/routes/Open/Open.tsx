@@ -1,7 +1,7 @@
 import React from "react";
 import classnames from "clsx";
 import { useAppState, useCalendar, SET_NOTIFICATION } from "../../StateProvider";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import Confetti from "react-confetti";
 import { FiHome, FiRotateCcw, FiUserMinus } from "react-icons/fi";
 import PageTitle from "../../components/PageTitle";
@@ -222,6 +222,11 @@ export default function Open() {
           </div>
           <p className={styles.winnerLabel}>Vinneren er</p>
           <h1 className={styles.winnerName}>{winner?.name}</h1>
+          {current === 3 && (
+            <Link to={`/${toCalendarId(name)}`} className={styles.home}>
+              Tilbake til kalenderen
+            </Link>
+          )}
         </div>
         {(current === null || current < 3) && (
           <button
